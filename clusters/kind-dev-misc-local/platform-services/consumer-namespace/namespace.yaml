@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: consumer-platform-example
+  labels:
+    app.kubernetes.io/name: consumer-platform-example
+    app.kubernetes.io/part-of: kubecrate-kind-example
