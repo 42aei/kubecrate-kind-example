@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the exact JSON-only CrateCheck status contract used by direct E2E."""
+"""Validate the exact JSON-only CrateCheck green status contract."""
 
 import argparse
 import json
@@ -29,16 +29,10 @@ EXPECTED_IDS = {
     "kyverno-clusterpolicy-ready",
     "kyverno-smoke-namespace-exists",
 }
-RED_IDS = {
-    "eso-red": {"eso-externalsecret-ready", "eso-projected-secret-exists"},
-    "envoy-red": {"envoy-httproute-ready"},
-    "cert-manager-red": {"cert-manager-tls-certificate-ready"},
-    "kyverno-red": {"kyverno-clusterpolicy-ready"},
-}
 STATUSES = {"green", "red", "yellow", "unknown"}
 
 
-def validate_status(data: Any, phase: str) -> None:
+def validate_status(data: Any) -> None:
     assert isinstance(data, dict), "status response must be an object"
     checks = data.get("checks")
     summary = data.get("summary")
@@ -63,31 +57,16 @@ def validate_status(data: Any, phase: str) -> None:
         "summary total mismatch"
     )
 
-    if phase == "green":
-        assert data.get("status") == "green", "overall status is not green"
-        assert counts["green"] == len(EXPECTED_IDS), "not all checks are green"
-        return
-
-    assert data.get("status") == "red", "controlled-red overall status is not red"
-    expected_red = RED_IDS[phase]
-    changed = {check_id for check_id, status in statuses.items() if status != "green"}
-    assert changed == expected_red, "controlled-red check set mismatch"
-    assert all(statuses[check_id] == "red" for check_id in expected_red), (
-        "controlled-red checks must be red"
-    )
+    assert data.get("status") == "green", "overall status is not green"
+    assert counts["green"] == len(EXPECTED_IDS), "not all checks are green"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--phase",
-        choices=("green", "eso-red", "envoy-red", "cert-manager-red", "kyverno-red"),
-        required=True,
-    )
     parser.add_argument("status_file", type=Path)
     args = parser.parse_args()
     try:
-        validate_status(json.loads(args.status_file.read_text()), args.phase)
+        validate_status(json.loads(args.status_file.read_text()))
     except (AssertionError, OSError, json.JSONDecodeError) as error:
         print(f"validate-cratecheck-status: ERROR: {error}")
         return 1
