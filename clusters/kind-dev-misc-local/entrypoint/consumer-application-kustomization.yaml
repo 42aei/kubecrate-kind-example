@@ -1,0 +1,20 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: consumer-hello
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: consumer-hello
+    app.kubernetes.io/part-of: kubecrate-kind-example
+    kubecrate.io/workload-category: application-services
+spec:
+  dependsOn:
+    - name: consumer-platform-namespace
+  interval: 1m0s
+  path: ./clusters/kind-dev-misc-local/application-services/consumer-hello
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system-sync
+  timeout: 5m0s
+  wait: true
