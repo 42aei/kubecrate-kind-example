@@ -6,10 +6,10 @@ This repository is the public kind-first local path consumer for Kubecrate. It i
 
 - Kubecrate supplies the upstream `compositions/vanilla/entrypoint` composition of platform services and application services.
 - This repository owns the concrete kind cluster root under `clusters/kind-dev-misc-local/`.
-- The example pins Kubecrate with an exact SemVer-style tag in `clusters/kind-dev-misc-local/entrypoint/kubecrate-source.yaml`.
+- The example pins Kubecrate to `v0.4.0` as `GitRepository/flux-system-sync` in `clusters/kind-dev-misc-local/entrypoint/kubecrate-source.yaml`.
 - The example extends the base with a consumer-owned platform-services unit at `clusters/kind-dev-misc-local/platform-services/consumer-namespace/`.
 - The example extends the base with a consumer-owned application-services unit at `clusters/kind-dev-misc-local/application-services/consumer-hello/`.
-- The example patches the upstream Vanilla child Kustomizations to read from `GitRepository/kubecrate`, while consumer-owned resources continue to read from this repository's `flux-system-sync` source.
+- Consumer-owned resources read from this repository's `GitRepository/kind-example-sync` source.
 
 ## Validate
 

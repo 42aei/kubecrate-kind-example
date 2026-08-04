@@ -7,7 +7,7 @@ STATE_ROOT="${KUBECRATE_LOCAL_STATE_DIR:-$ROOT/.tmp/kubecrate-local}"
 STATE_FILE="$STATE_ROOT/state.json"; CA_FILE="$STATE_ROOT/cratecheck-ca.crt"
 CLUSTER_OVERRIDE_SET="${KUBECRATE_LOCAL_CLUSTER+x}"; CLUSTER="${KUBECRATE_LOCAL_CLUSTER:-kubecrate-local}"; REQUESTED_CLUSTER="$CLUSTER"; CONTEXT="kind-$CLUSTER"
 SOURCE_URL=""; SOURCE_REF=""; EXPECTED_COMMIT=""; PHASE=preflight; FAILURE_STATE_ARMED=false; ERROR_REPORTED=false
-SYNC_NAME=flux-system-sync; FLUX_NAMESPACE=flux-system
+SYNC_NAME=kind-example-sync; FLUX_NAMESPACE=flux-system
 FLUX_CHART=oci://ghcr.io/fluxcd-community/charts/flux2; FLUX_CHART_VERSION="${KUBECRATE_FLUX_VERSION:-2.18.4}"
 ENTRYPOINT_ROOT=clusters/kind-dev-misc-local/entrypoint
 FLUX_HELM_VALUES=clusters/kind-dev-misc-local/platform-services/flux/helm-values.yaml
@@ -83,7 +83,7 @@ status_checks(){
   bounded_probe kubectl --context "$CONTEXT" get nodes; bounded_operation "$WAIT_SHORT" kubectl --context "$CONTEXT" wait --for=condition=Ready node --all --timeout="$WAIT_SHORT"
   local revision; revision="$(bounded_probe kubectl --context "$CONTEXT" --request-timeout=10s get gitrepository "$SYNC_NAME" -n "$FLUX_NAMESPACE" -o jsonpath='{.status.artifact.revision}')"; validate_revision "$revision"
   bounded_probe flux --context "$CONTEXT" get sources git -n "$FLUX_NAMESPACE"; bounded_probe flux --context "$CONTEXT" get kustomizations -n "$FLUX_NAMESPACE"
-  local k; for k in flux-system-sync kubecrate-vanilla kind-smoke external-secrets-operator external-secrets-operator-smoke cratecheck cert-manager cert-manager-local-issuer envoy-gateway envoy-gateway-smoke kyverno kyverno-smoke-policy kyverno-smoke; do bounded_operation "$WAIT_LONG" kubectl --context "$CONTEXT" wait --for=condition=Ready "kustomization/$k" -n "$FLUX_NAMESPACE" --timeout="$WAIT_LONG"; done
+  local k; for k in kind-example-sync kubecrate-vanilla kind-smoke external-secrets-operator external-secrets-operator-smoke cratecheck cert-manager cert-manager-local-issuer envoy-gateway envoy-gateway-smoke kyverno kyverno-smoke-policy kyverno-smoke; do bounded_operation "$WAIT_LONG" kubectl --context "$CONTEXT" wait --for=condition=Ready "kustomization/$k" -n "$FLUX_NAMESPACE" --timeout="$WAIT_LONG"; done
   local t; for t in flux-system/source-controller flux-system/kustomize-controller flux-system/helm-controller core-external-secrets-operator/external-secrets cratecheck/cratecheck core-envoy-gateway/envoy-gateway core-cert-manager/cert-manager core-kyverno/kyverno-admission-controller; do bounded_operation "$WAIT_LONG" kubectl --context "$CONTEXT" wait --for=condition=Available "deployment/${t#*/}" -n "${t%/*}" --timeout="$WAIT_LONG"; done
   bounded_operation "$WAIT_LONG" kubectl --context "$CONTEXT" wait --for=condition=Programmed gateway/kubecrate-envoy-smoke -n core-envoy-gateway --timeout="$WAIT_LONG"
   bounded_operation "$WAIT_LONG" kubectl --context "$CONTEXT" wait --for=condition=Ready certificate/cratecheck-tls -n cratecheck --timeout="$WAIT_LONG"

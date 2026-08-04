@@ -12,6 +12,10 @@ PLATFORM = ENTRYPOINT / "consumer-platform-kustomization.yaml"
 APP = ENTRYPOINT / "consumer-application-kustomization.yaml"
 SMOKE_SOURCE = ENTRYPOINT / "kind-smoke-source.yaml"
 SMOKE = ENTRYPOINT / "kind-smoke-kustomization.yaml"
+SYNC_HELM_RELEASE = ROOT / "platform-services/flux/base/helm-release-sync.yaml"
+KUBECRATE_SOURCE_NAME = "flux-system-sync"
+CONSUMER_SOURCE_NAME = "kind-example-sync"
+KUBECRATE_TAG = "v0.4.0"
 
 
 def load(path: Path):
@@ -24,27 +28,20 @@ def load(path: Path):
 def main() -> int:
     source = load(SOURCE)
     assert source["kind"] == "GitRepository"
-    assert source["metadata"]["name"] == "kubecrate"
+    assert source["metadata"]["name"] == KUBECRATE_SOURCE_NAME
     assert source["spec"]["url"] == "https://github.com/42aei/kubecrate.git"
     ref = source["spec"]["ref"]
     assert set(ref) == {"tag"}
-    assert ref["tag"].startswith("v") and ref["tag"] not in {"v1", "latest"}
+    assert ref["tag"] == KUBECRATE_TAG
 
     smoke_source = load(SMOKE_SOURCE)
     assert smoke_source["spec"]["url"] == "https://github.com/42aei/kubecrate-kind-smoke.git"
     assert set(smoke_source["spec"]["ref"]) <= {"branch", "tag", "commit", "semver"}
 
     vanilla = load(VANILLA)
-    assert vanilla["spec"]["sourceRef"] == {"kind": "GitRepository", "name": "kubecrate"}
+    assert vanilla["spec"]["sourceRef"] == {"kind": "GitRepository", "name": KUBECRATE_SOURCE_NAME}
     assert vanilla["spec"]["path"] == "./compositions/vanilla/entrypoint"
-    patches = vanilla["spec"].get("patches", [])
-    assert any(
-        p.get("target", {}).get("kind") == "Kustomization"
-        and not p.get("target", {}).get("name")
-        and "/spec/sourceRef/name" in p.get("patch", "")
-        and "value: kubecrate" in p.get("patch", "")
-        for p in patches
-    )
+    assert "patches" not in vanilla["spec"]
     smoke = load(SMOKE)
     assert smoke["spec"]["sourceRef"] == {"kind": "GitRepository", "name": "kind-smoke"}
     assert smoke["spec"]["path"] == "./entrypoint"
@@ -54,7 +51,13 @@ def main() -> int:
     app = load(APP)
     assert platform["metadata"]["labels"]["kubecrate.io/workload-category"] == "platform-services"
     assert app["metadata"]["labels"]["kubecrate.io/workload-category"] == "application-services"
+    assert platform["spec"]["sourceRef"] == {"kind": "GitRepository", "name": CONSUMER_SOURCE_NAME}
+    assert app["spec"]["sourceRef"] == {"kind": "GitRepository", "name": CONSUMER_SOURCE_NAME}
     assert app["spec"]["dependsOn"] == [{"name": "consumer-platform-namespace"}]
+
+    sync = load(SYNC_HELM_RELEASE)
+    assert sync["metadata"]["name"] == CONSUMER_SOURCE_NAME
+    assert sync["spec"]["releaseName"] == CONSUMER_SOURCE_NAME
 
     for root in [
         ENTRYPOINT,

@@ -71,7 +71,7 @@ make local-down
 
 The workflow requires a clean checkout and an exact remote branch match before creating a cluster. The preflight uses your current Git credentials only to prove that the selected remote/ref advertises the exact checked-out commit; those credentials are not copied into the cluster.
 
-Flux authenticates to the GitOps source through the existing `flux2-sync` SSH deploy-key flow. Bootstrap creates `Secret/flux-system-sync` with generated SSH identity material, prints the generated public key from `identity.pub`, and waits for GitOps readiness after you register that public key as a deploy key with the Git provider. The private key remains in-cluster.
+Flux authenticates to this repository through the existing `flux2-sync` SSH deploy-key flow. Bootstrap creates `Secret/kind-example-sync` with generated SSH identity material, prints the generated public key from `identity.pub`, and waits for GitOps readiness after you register that public key as a deploy key with the Git provider. The private key remains in-cluster.
 
 Use `KUBECRATE_LOCAL_CLUSTER=kubecrate-local-<name>` with every lifecycle command to select another demo-owned cluster name. Multiple retained demos cannot run concurrently because the host ports are fixed.
 
