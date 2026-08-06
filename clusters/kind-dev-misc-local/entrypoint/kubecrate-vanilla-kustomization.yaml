@@ -12,16 +12,6 @@ spec:
   prune: true
   sourceRef:
     kind: GitRepository
-    name: kubecrate
+    name: flux-system-sync
   timeout: 5m0s
   wait: true
-  patches:
-    - target:
-        group: kustomize.toolkit.fluxcd.io
-        version: v1
-        kind: Kustomization
-      patch: |-
-        - op: replace
-          path: /spec/sourceRef/name
-          value: kubecrate
-

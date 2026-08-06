@@ -15,6 +15,6 @@ spec:
   prune: true
   sourceRef:
     kind: GitRepository
-    name: flux-system-sync
+    name: kind-example-sync
   timeout: 5m0s
   wait: true

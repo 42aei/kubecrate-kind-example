@@ -42,7 +42,7 @@ name=$(basename "$0"); printf '%s %s\\n' "$name" "$*" >>"$CALL_LOG"
 +;;
 +python3) exec {shutil.which('python3')} "$@";;
 +kind) if [[ "$*" == "get clusters" ]]; then test ! -f "$CLUSTER_STATE" || cat "$CLUSTER_NAME"; exit 0; fi; if [[ "$*" == *"create cluster"* ]]; then prev=""; for arg; do test "$prev" != --name || printf '%s\\n' "$arg" >"$CLUSTER_NAME"; prev="$arg"; done; touch "$CLUSTER_STATE"; exit {create_rc}; fi; if [[ "$*" == *"delete cluster"* ]]; then rm -f "$CLUSTER_STATE"; exit 0; fi;;
-kubectl) [[ -n "${{FAKE_HANG_MATCH:-}}" && "$*" == *"$FAKE_HANG_MATCH"* ]] && sleep 30; [[ "$*" == *"apply -f -"* ]] && cat >/dev/null; if [[ "$*" == "config current-context" ]]; then printf 'kind-%s' "$(cat "$CLUSTER_NAME")"; elif [[ "$*" == *"get secret flux-system-sync"* ]]; then printf 'ssh-ed25519 fake-deploy-key'; elif [[ "$*" == *"get gitrepository"* ]]; then printf '%s' "${{FAKE_REVISION-demo@sha1:{commit}}}"; elif [[ "$*" == *"get secret cratecheck-tls"* ]]; then printf 'ZmFrZS1jYQ=='; fi; exit "${{FAKE_KUBECTL_RC:-0}}";;
+kubectl) [[ -n "${{FAKE_HANG_MATCH:-}}" && "$*" == *"$FAKE_HANG_MATCH"* ]] && sleep 30; [[ "$*" == *"apply -f -"* ]] && cat >/dev/null; if [[ "$*" == "config current-context" ]]; then printf 'kind-%s' "$(cat "$CLUSTER_NAME")"; elif [[ "$*" == *"get secret kind-example-sync"* ]]; then printf 'ssh-ed25519 fake-deploy-key'; elif [[ "$*" == *"get gitrepository"* ]]; then printf '%s' "${{FAKE_REVISION-demo@sha1:{commit}}}"; elif [[ "$*" == *"get secret cratecheck-tls"* ]]; then printf 'ZmFrZS1jYQ=='; fi; exit "${{FAKE_KUBECTL_RC:-0}}";;
 helm) [[ "${{FAKE_HANG_MATCH:-}}" == helm ]] && sleep 30; [[ "${{FAKE_DELAY_MATCH:-}}" == helm ]] && sleep "${{FAKE_DELAY_SECONDS:-2}}"; exit "${{FAKE_HELM_RC:-31}}";;
 curl) [[ "${{FAKE_HANG_MATCH:-}}" == curl ]] && sleep 30; if [[ -v FAKE_STATUS_JSON ]]; then printf '%s' "$FAKE_STATUS_JSON"; else printf '{{}}'; fi; exit "${{FAKE_CURL_RC:-0}}";;
 base64) if [[ "$*" == *"-d"* ]]; then cat >/dev/null; printf 'fake-ca'; fi; exit 0;;
@@ -142,9 +142,9 @@ def test_up_uses_flux_generated_ssh_deploy_key_source(tmp_path):
     result=run(repo,bindir,log,cluster,"up",state,FAKE_HELM_RC="0",FAKE_FLUX_RC="31")
     assert result.returncode==31
     calls=call_log(log)
-    assert "create secret generic flux-system-sync" not in calls
+    assert "create secret generic kind-example-sync" not in calls
     assert "--from-literal=password" not in calls
-    assert "kubectl --context kind-kubecrate-local get secret flux-system-sync -n flux-system -o jsonpath={.data.identity\\.pub}" in calls
+    assert "kubectl --context kind-kubecrate-local get secret kind-example-sync -n flux-system -o jsonpath={.data.identity\\.pub}" in calls
     render=next(line for line in calls.splitlines() if "render-direct-flux-source.py" in line and "helm-values" not in line)
     assert "--ssh-url ssh://git@github.com/public-user/kubecrate.git --branch demo" in render
     assert "local-demo: register this deploy key" in result.stdout
