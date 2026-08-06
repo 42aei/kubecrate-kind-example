@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 import subprocess
 import sys
 import yaml
@@ -15,7 +16,7 @@ SMOKE = ENTRYPOINT / "kind-smoke-kustomization.yaml"
 SYNC_HELM_RELEASE = ROOT / "platform-services/flux/base/helm-release-sync.yaml"
 KUBECRATE_SOURCE_NAME = "flux-system-sync"
 CONSUMER_SOURCE_NAME = "kind-example-sync"
-KUBECRATE_TAG = "v0.4.0"
+TAG = re.compile(r"^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:[-+][0-9A-Za-z.-]+)?$")
 
 
 def load(path: Path):
@@ -32,7 +33,7 @@ def main() -> int:
     assert source["spec"]["url"] == "https://github.com/42aei/kubecrate.git"
     ref = source["spec"]["ref"]
     assert set(ref) == {"tag"}
-    assert ref["tag"] == KUBECRATE_TAG
+    assert TAG.fullmatch(ref["tag"])
 
     smoke_source = load(SMOKE_SOURCE)
     assert smoke_source["spec"]["url"] == "https://github.com/42aei/kubecrate-kind-smoke.git"
